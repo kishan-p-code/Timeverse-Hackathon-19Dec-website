@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Timeverse Clock</title>
+<meta name="claude:search" content="A full-screen digital clock for projecting at the Timeverse Hackathon. It shows the live time and date in large glowing digits, with a Set Time button to start the clock from any time and a Reset button to return to real time. Styled in deep blue and gold like an hourglass. Also known as a presentation clock or projector clock.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#fff; --bg2:#fff; --ink:#17213b; --dim:#58647d; --gold:#d58a00; --gold2:#b87600; --line:#35518f; --panel:#f4f6fb;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  position:relative;isolation:isolate;overflow-x:hidden;
+  margin:0;min-height:100%;color:var(--ink);background:#fff;
+  font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:clamp(16px,3vw,36px);text-align:center;
+}
+header{width:100%;display:flex;align-items:center;justify-content:space-between;gap:18px}
+header p{margin:0}
+.brand-logo{width:clamp(48px,7vw,92px);height:clamp(48px,7vw,92px);object-fit:contain;flex:none;filter:drop-shadow(0 0 12px rgba(255,255,255,.2))}
+.brand-copy{flex:1}
+.college{font-size:clamp(12px,1.6vw,20px);color:var(--dim);font-weight:500}
+.title{font-size:clamp(20px,3.6vw,48px);font-weight:700;font-style:italic;margin-top:6px}
+.title b{color:var(--gold)}
+.ticker{width:min(100%,1000px);overflow:hidden;margin:10px 0 0;border-block:1px solid #e3e8f2;padding:8px 0;color:var(--line);font-size:clamp(13px,1.6vw,19px);font-weight:700;letter-spacing:.12em;white-space:nowrap}
+.ticker-track{display:flex;width:max-content;animation:ticker-scroll 24s linear infinite}
+.ticker-group{flex:none;padding-right:2em}
+@keyframes ticker-scroll{to{transform:translateX(-50%)}}
+main{display:flex;flex-direction:column;align-items:center;width:100%;padding:clamp(16px,3vw,32px)}
+.clock{
+  display:flex;align-items:baseline;justify-content:center;gap:.04em;
+  font-size:clamp(56px,17vw,300px);font-weight:700;line-height:1;
+  font-variant-numeric:tabular-nums;letter-spacing:.01em;
+  color:var(--gold2);text-shadow:none;
+}
+.clock .sep{opacity:.9;transform:translateY(-.04em)}
+.clock .box{padding:0;margin:0}
+.clock .sec{font-size:.5em;color:var(--ink);text-shadow:none}
+.clock .ap{font-size:.2em;color:var(--dim);margin-left:.4em;text-shadow:none}
+.bar{width:min(80vw,900px);height:6px;border-radius:3px;background:var(--line);margin-top:2.2vh;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.date{margin-top:2vh;font-size:clamp(16px,2.6vw,36px);font-weight:500}
+.mode{margin-top:1vh;font-size:clamp(13px,1.6vw,20px);color:var(--dim)}
+.event-stage{margin-top:6px;font-size:clamp(14px,1.8vw,22px);font-weight:700;color:var(--line)}
+.rules{width:min(100%,1000px);margin:14px auto 0;text-align:left;color:var(--ink)}
+.rules summary{cursor:pointer;list-style:none;text-align:center;width:max-content;max-width:100%;margin:auto;padding:10px 22px;border:2px solid var(--line);border-radius:12px;background:var(--panel);font-weight:700;color:var(--line)}
+.rules summary::-webkit-details-marker{display:none}
+.rules summary::before{content:"＋ ";color:var(--gold)}
+.rules[open] summary::before{content:"− "}
+.rules-content{margin-top:14px;padding:clamp(16px,3vw,28px);border:1px solid #dce3f0;border-radius:16px;background:#f8faff}
+.rules-content h2{margin:0 0 16px;text-align:center;font-size:clamp(20px,2.8vw,30px)}
+.rules-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.rules-group{padding:14px;border:1px solid #dce3f0;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(23,33,59,.05)}
+.rules-group h3{margin:0 0 6px;color:var(--line);font-size:17px}
+.rules-group ul{margin:0;padding-left:20px;color:var(--dim);line-height:1.55}
+body:fullscreen{height:100vh;min-height:100vh;overflow:auto;justify-content:flex-start;gap:10px;padding:12px 3vw}
+body:fullscreen{background:#fff;color:var(--ink)}
+body:fullscreen header,body:fullscreen .ticker,body:fullscreen main,body:fullscreen footer{flex:none}
+body:fullscreen main{flex:1;justify-content:center;padding:0}
+body:fullscreen .clock{font-size:clamp(48px,12vh,150px)}
+body:fullscreen .bar{margin-top:10px}
+body:fullscreen .date{margin-top:6px;font-size:clamp(16px,2.8vh,28px)}
+body:fullscreen .mode{margin-top:2px}
+body:fullscreen .rules{margin:8px auto 0}
+body:fullscreen .rules summary{display:none}
+body:fullscreen .rules-content{margin:0;padding:12px 18px;border:2px solid #dce3f0;border-radius:18px;background:#f8faff}
+body:fullscreen .rules-content h2{font-size:20px;margin:0 0 8px}
+body:fullscreen .rules-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 16px}
+body:fullscreen .rules-group h3{font-size:14px;margin-bottom:2px}
+body:fullscreen .rules-group{padding:8px;border-radius:10px;background:#fff;border-color:#dce3f0}
+body:fullscreen .rules-group ul{font-size:12px;line-height:1.28;padding-left:16px}
+body:fullscreen button{font-size:13px;padding:5px 12px}
+.mode.custom{color:var(--gold)}
+footer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;transition:opacity .4s}
+button{
+  font:inherit;font-weight:700;font-size:clamp(14px,1.6vw,20px);cursor:pointer;
+  padding:.7em 1.5em;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);
+}
+button:hover{border-color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+button.primary{background:var(--gold);border-color:var(--gold);color:#1a1000}
+button.primary:hover{background:var(--gold2)}
+body.idle footer{opacity:0}
+body.idle{cursor:none}
+dialog{
+  border:2px solid var(--gold);border-radius:16px;background:var(--panel);color:var(--ink);
+  padding:24px 28px;font-family:inherit;max-width:92vw;
+}
+dialog::backdrop{background:rgba(2,5,16,.8)}
+dialog h2{margin:0 0 4px;font-size:22px}
+dialog p{margin:0 0 16px;color:var(--dim);font-size:15px}
+.fields{display:flex;gap:10px;justify-content:center;align-items:flex-end}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--dim)}
+.fields input{
+  width:84px;font:inherit;font-size:30px;font-weight:700;text-align:center;padding:8px 4px;
+  background:var(--bg);color:var(--gold2);border:2px solid var(--line);border-radius:10px;
+}
+.stage-choice{display:flex;flex-direction:column;gap:5px;margin:0 auto 14px;text-align:left;font-size:14px;color:var(--dim)}
+.stage-choice select{font:inherit;padding:8px;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.err{color:#ff8a8a;font-size:14px;min-height:1.2em;margin-top:10px}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .2s linear}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none;width:100%;justify-content:center}.ticker-group[aria-hidden="true"]{display:none}}
+@media(max-width:600px){body{background-attachment:scroll}header{gap:8px}.brand-logo{width:44px;height:56px}.college{font-size:11px}.title{font-size:clamp(18px,5vw,28px)}}
+</style>
+</head>
+<body>
+<header>
+  <img class="brand-logo" src="logo.png" alt="Anna Leela College logo">
+  <div class="brand-copy"><p class="college">Anna Leela College of Commerce and Economics &amp; Shobha Jayaram Shetty College for BMS</p>
+  <p class="title">Timeverse <b>Hackathon</b> · Tantra Utsav 2026-27</p></div>
+  <img class="brand-logo" src="asjclogo%20.png" alt="Shobha Jayaram Shetty College logo">
+</header>
+
+<div class="ticker" aria-label="Timeverse Hackathon: Think, Innovate, Build, Compete">
+  <div class="ticker-track">
+    <span class="ticker-group">TIMEVERSE HACKATHON&nbsp; • &nbsp;THINK. INNOVATE. BUILD. COMPETE.&nbsp; • &nbsp;EXPLORE PAST, PRESENT &amp; FUTURE&nbsp; • &nbsp;</span>
+    <span class="ticker-group" aria-hidden="true">TIMEVERSE HACKATHON&nbsp; • &nbsp;THINK. INNOVATE. BUILD. COMPETE.&nbsp; • &nbsp;EXPLORE PAST, PRESENT &amp; FUTURE&nbsp; • &nbsp;</span>
+  </div>
+</div>
+
+<main>
+  <div class="clock" id="clock" role="timer" aria-live="off">
+    <span class="box" id="hh">--</span><span class="sep">:</span><span id="mm">--</span><span class="sep">:</span><span class="sec" id="ss">--</span><span class="ap" id="ap"></span>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <div class="date" id="date"></div>
+  <div class="mode" id="mode">Live time</div>
+  <div class="event-stage" id="eventStage" aria-live="polite"></div>
+  <details class="rules" id="rules">
+    <summary>Round 2 Rules</summary>
+    <section class="rules-content" aria-label="Timeverse Hackathon Round 2 rules">
+      <h2>Timeverse Hackathon · Round 2</h2>
+      <div class="rules-grid">
+        <div class="rules-group"><h3>Team participation</h3><ul><li>Only shortlisted teams may participate.</li><li>Teams must have 2–3 members, and every member must contribute to development and presentation.</li><li>Team members may not be changed without organiser permission.</li></ul></div>
+        <div class="rules-group"><h3>Prototype development</h3><ul><li>Build a working prototype based on the idea submitted in Round 1.</li><li>Finish within the time allotted by the organisers.</li><li>Get approval for major changes to the project idea.</li><li>Focus on functionality, innovation and practical implementation.</li></ul></div>
+        <div class="rules-group"><h3>AI tools</h3><ul><li>AI tools and code generators are permitted.</li><li>Every member must understand the concept, code and functionality, and be able to explain the project independently.</li></ul></div>
+        <div class="rules-group"><h3>Technical requirements</h3><ul><li>Bring your own laptop and have project files and resources ready.</li><li>Internet access depends on availability.</li><li>Test the prototype and have it ready before judging.</li></ul></div>
+        <div class="rules-group"><h3>Judging</h3><ul><li>Each team presents its prototype; judges may ask technical and project questions.</li><li>Round 2 is evaluated out of 50 marks.</li><li>The judges’ decision is final.</li></ul></div>
+        <div class="rules-group"><h3>Discipline and conduct</h3><ul><li>Follow the event schedule and organiser instructions.</li><li>Do not copy another team’s work or claim someone else’s work as your own.</li><li>Maintain discipline and cooperate with volunteers and organisers.</li><li>Misconduct or repeated disturbance may lead to disqualification.</li><li>Organisers may make necessary event decisions.</li></ul></div>
+      </div>
+    </section>
+  </details>
+</main>
+
+<footer id="controls">
+  <button class="primary" id="startBtn" type="button">Pause</button>
+  <button id="setBtn" type="button">Set time</button>
+  <button id="resetBtn" type="button">Reset</button>
+  <button id="fsBtn" type="button">Full screen</button>
+</footer>
+
+<dialog id="dlg">
+  <form method="dialog" id="form" onsubmit="return false">
+    <h2>Set time</h2>
+    <p>The clock will wait at this time. Press Start to run it. Use 24-hour format.</p>
+    <label class="stage-choice">Schedule label on clock
+      <select id="stageSelect"><option value="auto">Automatic from event time</option><option value="Welcome &amp; address">Welcome &amp; address</option><option value="Coding &amp; development · Part 1">Coding &amp; development · Part 1</option><option value="Refreshment break">Refreshment break</option><option value="Coding &amp; development · Part 2">Coding &amp; development · Part 2</option><option value="Project presentations &amp; demos">Project presentations &amp; demos</option><option value="Judging &amp; evaluation">Judging &amp; evaluation</option><option value="Winner announcement &amp; closing">Winner announcement &amp; closing</option></select>
+    </label>
+    <div class="fields">
+      <label>Hours<input id="inH" type="number" min="0" max="23" inputmode="numeric" value="0"></label>
+      <label>Minutes<input id="inM" type="number" min="0" max="59" inputmode="numeric" value="0"></label>
+      <label>Seconds<input id="inS" type="number" min="0" max="59" inputmode="numeric" value="0"></label>
+    </div>
+    <div class="err" id="err"></div>
+    <div class="row">
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="button" class="primary" id="applyBtn">Start clock</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function(){
+  // offset is the difference between the displayed clock and the real clock.
+  var offset = 0, running = true, custom = false, pausedAt = 0;
+  function vnow(){ return running ? Date.now()+offset : pausedAt; }
+  var $ = function(id){return document.getElementById(id)};
+  var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var pad = function(n){return (n<10?"0":"")+n};
+
+  function tick(){
+    var d = new Date(vnow());
+    var h = d.getHours(), ap = h>=12?"PM":"AM";
+    h = h%12 || 12;
+    $("hh").textContent = pad(h);
+    $("mm").textContent = pad(d.getMinutes());
+    $("ss").textContent = pad(d.getSeconds());
+    $("ap").textContent = ap;
+    var pct = ((d.getSeconds()*1000+d.getMilliseconds())/60000*100)+"%";
+    $("bar").style.width = pct;
+    $("date").textContent = days[d.getDay()]+", "+d.getDate()+" "+months[d.getMonth()]+" "+d.getFullYear();
+    var m = $("mode");
+    m.textContent = !running ? "Paused. Press Start to run the clock." : (custom ? "Custom time. Press Reset for live time." : "Live time");
+    m.className = "mode"+((running && !custom)?"":" custom");
+    var schedule = [[540,660,"Coding & development · Part 1"],[660,690,"Refreshment break"],[690,810,"Coding & development · Part 2"],[810,935,"Project presentations & demos"],[935,945,"Judging & evaluation"],[945,960,"Winner announcement & closing"]];
+    var mins = d.getHours()*60+d.getMinutes(), stage = mins<540 ? "Welcome & address" : "";
+    schedule.some(function(row){if(mins>=row[0]&&mins<row[1]){stage=row[2];return true}return false});
+    if($("stageSelect").value!=="auto") stage=$("stageSelect").value;
+    $("eventStage").textContent=stage;
+    $("startBtn").textContent = running ? "Pause" : "Start";
+  }
+
+  function openDlg(){
+    var d = new Date(vnow());
+    $("inH").value = d.getHours(); $("inM").value = d.getMinutes(); $("inS").value = d.getSeconds();
+    $("err").textContent = "";
+    $("stageSelect").value = "auto";
+    if (typeof $("dlg").showModal === "function") $("dlg").showModal(); else $("dlg").setAttribute("open","");
+    $("inH").focus(); $("inH").select();
+  }
+  function closeDlg(){ if ($("dlg").close) $("dlg").close(); else $("dlg").removeAttribute("open"); }
+
+  function apply(){
+    var h = parseInt($("inH").value,10), m = parseInt($("inM").value,10), s = parseInt($("inS").value,10);
+    if (isNaN(h)||isNaN(m)||isNaN(s)||h<0||h>23||m<0||m>59||s<0||s>59){
+      $("err").textContent = "Enter hours 0–23, minutes 0–59 and seconds 0–59."; return;
+    }
+    var now = new Date(), target = new Date(now);
+    target.setHours(h,m,s,0);
+    pausedAt = target.getTime(); offset = pausedAt - Date.now(); running = true; custom = true;
+    closeDlg(); tick();
+  }
+  function reset(){ offset = 0; running = true; custom = false; tick(); }
+  function toggle(){
+    if (running){ pausedAt = Date.now()+offset; running = false; }
+    else { offset = pausedAt - Date.now(); running = true; custom = true; }
+    tick();
+  }
+  function fs(){
+    try{
+      if (document.fullscreenElement) document.exitFullscreen();
+      else { $("rules").open = true; document.body.requestFullscreen(); }
+    }catch(e){}
+  }
+
+  $("setBtn").addEventListener("click", openDlg);
+  $("resetBtn").addEventListener("click", reset);
+  $("startBtn").addEventListener("click", toggle);
+  $("fsBtn").addEventListener("click", fs);
+  $("applyBtn").addEventListener("click", apply);
+  $("cancelBtn").addEventListener("click", closeDlg);
+  $("dlg").addEventListener("keydown", function(e){ if (e.key==="Enter"){ e.preventDefault(); apply(); } });
+  document.addEventListener("keydown", function(e){
+    if ($("dlg").open) return;
+    var k = e.key.toLowerCase();
+    if (k==="s") openDlg(); else if (k==="r") reset(); else if (k==="f") fs(); else if (k===" ") { e.preventDefault(); toggle(); }
+  });
+
+  // Hide the buttons after a few seconds of no activity so the projector shows only the clock
+  var idleTimer;
+  function wake(){
+    document.body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function(){ if(!$("dlg").open) document.body.classList.add("idle"); }, 5000);
+  }
+  ["mousemove","keydown","touchstart","click"].forEach(function(ev){ document.addEventListener(ev, wake, {passive:true}); });
+  wake();
+
+  tick();
+  setInterval(tick, 100);
+})();
+</script>
+</body>
+</html>
