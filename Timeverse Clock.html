@@ -60,7 +60,8 @@ main{display:flex;flex-direction:column;align-items:center;width:100%;padding:cl
 .rules-group h3{margin:0 0 6px;color:var(--line);font-size:17px}
 .rules-group ul{margin:0;padding-left:20px;color:var(--dim);line-height:1.55}
 body:fullscreen{height:100vh;min-height:100vh;overflow:auto;justify-content:flex-start;gap:10px;padding:12px 3vw}
-body:fullscreen{background:#fff;color:var(--ink)}
+body:fullscreen{background:#fff !important;color:var(--ink)}
+body:fullscreen::backdrop{background:#fff}
 body:fullscreen header,body:fullscreen .ticker,body:fullscreen main,body:fullscreen footer{flex:none}
 body:fullscreen main{flex:1;justify-content:center;padding:0}
 body:fullscreen .clock{font-size:clamp(48px,12vh,150px)}
@@ -159,12 +160,15 @@ dialog p{margin:0 0 16px;color:var(--dim);font-size:15px}
 <dialog id="dlg">
   <form method="dialog" id="form" onsubmit="return false">
     <h2>Set time</h2>
-    <p>The clock will wait at this time. Press Start to run it. Use 24-hour format.</p>
+    <p>Choose a countdown or set a clock time, then press Start.</p>
+    <label>Display mode
+      <select id="timerMode"><option value="countdown">Countdown</option><option value="clock">Clock time</option></select>
+    </label>
     <label class="stage-choice">Schedule label on clock
-      <select id="stageSelect"><option value="auto">Automatic from event time</option><option value="Welcome &amp; address">Welcome &amp; address</option><option value="Coding &amp; development · Part 1">Coding &amp; development · Part 1</option><option value="Refreshment break">Refreshment break</option><option value="Coding &amp; development · Part 2">Coding &amp; development · Part 2</option><option value="Project presentations &amp; demos">Project presentations &amp; demos</option><option value="Judging &amp; evaluation">Judging &amp; evaluation</option><option value="Winner announcement &amp; closing">Winner announcement &amp; closing</option></select>
+      <select id="stageSelect"><option value="auto">Automatic from event time</option><option value="Participant reporting &amp; registration">Participant reporting &amp; registration · 30 min</option><option value="Welcome address &amp; faculty speech">Welcome address &amp; faculty speech · 30 min</option><option value="Coding &amp; development · Part 1">Coding &amp; development · Part 1 · 2 hrs</option><option value="Refreshment break">Refreshment break · 30 min</option><option value="Coding &amp; development · Part 2">Coding &amp; development · Part 2 · 2 hrs</option><option value="Lunch / short break &amp; presentation setup">Lunch / short break &amp; presentation setup · 15 min</option><option value="Project presentations &amp; demonstrations">Project presentations &amp; demonstrations · 1 hr 50 min</option><option value="Judges’ evaluation &amp; final scoring">Judges’ evaluation &amp; final scoring · 10 min</option><option value="Winner announcement &amp; closing ceremony">Winner announcement &amp; closing ceremony · 15 min</option></select>
     </label>
     <div class="fields">
-      <label>Hours<input id="inH" type="number" min="0" max="23" inputmode="numeric" value="0"></label>
+      <label>Hours<input id="inH" type="number" min="0" max="99" inputmode="numeric" value="0"></label>
       <label>Minutes<input id="inM" type="number" min="0" max="59" inputmode="numeric" value="0"></label>
       <label>Seconds<input id="inS" type="number" min="0" max="59" inputmode="numeric" value="0"></label>
     </div>
@@ -180,6 +184,7 @@ dialog p{margin:0 0 16px;color:var(--dim);font-size:15px}
 (function(){
   // offset is the difference between the displayed clock and the real clock.
   var offset = 0, running = true, custom = false, pausedAt = 0;
+  var countdown = false, countdownEnds = 0, countdownPaused = 0, countdownTotal = 0;
   function vnow(){ return running ? Date.now()+offset : pausedAt; }
   var $ = function(id){return document.getElementById(id)};
   var days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
@@ -187,6 +192,24 @@ dialog p{margin:0 0 16px;color:var(--dim);font-size:15px}
   var pad = function(n){return (n<10?"0":"")+n};
 
   function tick(){
+    if(countdown){
+      var remain=Math.max(0,running?countdownEnds-Date.now():countdownPaused);
+      if(running&&remain===0){running=false;countdownPaused=0;}
+      var totalSeconds=Math.ceil(remain/1000), hours=Math.floor(totalSeconds/3600), minutes=Math.floor(totalSeconds%3600/60), seconds=totalSeconds%60;
+      $("hh").textContent=String(hours).padStart(2,"0");
+      $("mm").textContent=pad(minutes);
+      $("ss").textContent=pad(seconds);
+      $("ap").textContent="";
+      $("bar").style.width=(countdownTotal?Math.max(0,remain/countdownTotal*100):0)+"%";
+      var cdDate=new Date();
+      $("date").textContent=days[cdDate.getDay()]+", "+cdDate.getDate()+" "+months[cdDate.getMonth()]+" "+cdDate.getFullYear();
+      $("mode").textContent=remain===0?"Countdown complete":(running?"Countdown remaining":"Countdown paused");
+      $("mode").className="mode custom";
+      var selectedStage=$("stageSelect").value;
+      if(selectedStage!=="auto") $("eventStage").textContent=selectedStage+" · Countdown";
+      $("startBtn").textContent=running?"Pause":"Start";
+      return;
+    }
     var d = new Date(vnow());
     var h = d.getHours(), ap = h>=12?"PM":"AM";
     h = h%12 || 12;
@@ -200,37 +223,85 @@ dialog p{margin:0 0 16px;color:var(--dim);font-size:15px}
     var m = $("mode");
     m.textContent = !running ? "Paused. Press Start to run the clock." : (custom ? "Custom time. Press Reset for live time." : "Live time");
     m.className = "mode"+((running && !custom)?"":" custom");
-    var schedule = [[540,660,"Coding & development · Part 1"],[660,690,"Refreshment break"],[690,810,"Coding & development · Part 2"],[810,935,"Project presentations & demos"],[935,945,"Judging & evaluation"],[945,960,"Winner announcement & closing"]];
-    var mins = d.getHours()*60+d.getMinutes(), stage = mins<540 ? "Welcome & address" : "";
+    var schedule = [[480,510,"Participant reporting & registration","30 min"],[510,540,"Welcome address & faculty speech","30 min"],[540,660,"Coding & development · Part 1","2 hrs"],[660,690,"Refreshment break","30 min"],[690,810,"Coding & development · Part 2","2 hrs"],[810,825,"Lunch / short break & presentation setup","15 min"],[825,935,"Project presentations & demonstrations","1 hr 50 min"],[935,945,"Judges’ evaluation & final scoring","10 min"],[945,960,"Winner announcement & closing ceremony","15 min"]];
+    var mins = d.getHours()*60+d.getMinutes(), stage = "";
     schedule.some(function(row){if(mins>=row[0]&&mins<row[1]){stage=row[2];return true}return false});
-    if($("stageSelect").value!=="auto") stage=$("stageSelect").value;
-    $("eventStage").textContent=stage;
+    var duration="";
+    schedule.some(function(row){if(row[2]===stage){duration=row[3];return true}return false});
+    if($("stageSelect").value!=="auto"){
+      stage=$("stageSelect").value;
+      schedule.some(function(row){if(row[2]===stage){duration=row[3];return true}return false});
+    }
+    $("eventStage").textContent=stage+(duration?" · "+duration:"");
     $("startBtn").textContent = running ? "Pause" : "Start";
   }
 
   function openDlg(){
     var d = new Date(vnow());
-    $("inH").value = d.getHours(); $("inM").value = d.getMinutes(); $("inS").value = d.getSeconds();
+    $("timerMode").value="countdown";
+    $("stageSelect").value="Coding & development · Part 1";
+    $("inH").value = 2; $("inM").value = 0; $("inS").value = 0;
     $("err").textContent = "";
-    $("stageSelect").value = "auto";
     if (typeof $("dlg").showModal === "function") $("dlg").showModal(); else $("dlg").setAttribute("open","");
     $("inH").focus(); $("inH").select();
+  }
+  function setStageTime(){
+    if($("timerMode").value==="countdown"){
+      var durations={
+        "Participant reporting & registration":[0,30],
+        "Welcome address & faculty speech":[0,30],
+        "Coding & development · Part 1":[2,0],
+        "Refreshment break":[0,30],
+        "Coding & development · Part 2":[2,0],
+        "Lunch / short break & presentation setup":[0,15],
+        "Project presentations & demonstrations":[1,50],
+        "Judges’ evaluation & final scoring":[0,10],
+        "Winner announcement & closing ceremony":[0,15]
+      };
+      var duration=durations[$("stageSelect").value]||[2,0];
+      $("inH").value=duration[0];$("inM").value=duration[1];$("inS").value=0;
+      return;
+    }
+    var d = new Date(vnow());
+    $("inH").value=d.getHours();$("inM").value=d.getMinutes();$("inS").value=d.getSeconds();
+    var starts={
+      "Participant reporting & registration":[8,0],
+      "Welcome address & faculty speech":[8,30],
+      "Coding & development · Part 1":[9,0],
+      "Refreshment break":[11,0],
+      "Coding & development · Part 2":[11,30],
+      "Lunch / short break & presentation setup":[13,30],
+      "Project presentations & demonstrations":[13,45],
+      "Judges’ evaluation & final scoring":[15,35],
+      "Winner announcement & closing ceremony":[15,45]
+    };
+    var t=starts[$("stageSelect").value];
+    if(t){$("inH").value=t[0];$("inM").value=t[1];$("inS").value=0;}
   }
   function closeDlg(){ if ($("dlg").close) $("dlg").close(); else $("dlg").removeAttribute("open"); }
 
   function apply(){
     var h = parseInt($("inH").value,10), m = parseInt($("inM").value,10), s = parseInt($("inS").value,10);
-    if (isNaN(h)||isNaN(m)||isNaN(s)||h<0||h>23||m<0||m>59||s<0||s>59){
-      $("err").textContent = "Enter hours 0–23, minutes 0–59 and seconds 0–59."; return;
+    if (isNaN(h)||isNaN(m)||isNaN(s)||h<0||h>99||m<0||m>59||s<0||s>59){
+      $("err").textContent = "Enter hours 0–99, minutes 0–59 and seconds 0–59."; return;
+    }
+    if($("timerMode").value==="countdown"){
+      countdownTotal=(h*3600+m*60+s)*1000;
+      if(countdownTotal<=0){$("err").textContent="Enter a countdown longer than zero.";return;}
+      countdown=true;countdownPaused=countdownTotal;countdownEnds=Date.now()+countdownTotal;
+      running=true;custom=true;closeDlg();tick();return;
     }
     var now = new Date(), target = new Date(now);
     target.setHours(h,m,s,0);
-    pausedAt = target.getTime(); offset = pausedAt - Date.now(); running = true; custom = true;
+    countdown=false;pausedAt = target.getTime(); offset = pausedAt - Date.now(); running = true; custom = true;
     closeDlg(); tick();
   }
-  function reset(){ offset = 0; running = true; custom = false; tick(); }
+  function reset(){ countdown=false;countdownEnds=0;countdownPaused=0;countdownTotal=0;offset = 0; running = true; custom = false; tick(); }
   function toggle(){
-    if (running){ pausedAt = Date.now()+offset; running = false; }
+    if(countdown){
+      if(running){countdownPaused=Math.max(0,countdownEnds-Date.now());running=false;}
+      else if(countdownPaused>0){countdownEnds=Date.now()+countdownPaused;running=true;}
+    }else if (running){ pausedAt = Date.now()+offset; running = false; }
     else { offset = pausedAt - Date.now(); running = true; custom = true; }
     tick();
   }
@@ -246,6 +317,8 @@ dialog p{margin:0 0 16px;color:var(--dim);font-size:15px}
   $("startBtn").addEventListener("click", toggle);
   $("fsBtn").addEventListener("click", fs);
   $("applyBtn").addEventListener("click", apply);
+  $("stageSelect").addEventListener("change", setStageTime);
+  $("timerMode").addEventListener("change",setStageTime);
   $("cancelBtn").addEventListener("click", closeDlg);
   $("dlg").addEventListener("keydown", function(e){ if (e.key==="Enter"){ e.preventDefault(); apply(); } });
   document.addEventListener("keydown", function(e){
